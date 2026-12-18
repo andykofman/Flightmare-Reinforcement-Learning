@@ -1,0 +1,30 @@
+@font-face{font-family:Newsreader;src:url(/type/newsreader-latin-standard-normal.woff2);font-display:swap}
+@font-face{font-family:"DM Sans";src:url(/type/dm-sans-latin-wght-normal.woff2);font-display:swap}
+:root {
+  color-scheme:dark;
+  --c-bg:#181e1d;
+  --c-ink:#f8f5ec;
+  --c-ink-dim:#c4cdc9;
+  --c-ink-faint:#b7bfb9;
+  --c-line:#40504b;
+  --c-signal:#ff9764;
+  --f-body:"DM Sans",sans-serif;
+  --f-mono:ui-monospace,monospace;
+  --pad:clamp(14px,3vw,32px);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--c-bg);color:var(--c-ink);font:clamp(16px,2vw,18px)/1.55 var(--f-body)}
+main{width:min(92%,850px);margin:clamp(24px,6vw,62px) auto 96px}
+h1,h2,h3{font:450 clamp(28px,4vw,42px)/1.12 Newsreader,serif;letter-spacing:-.035em;margin:1.2em 0 .35em}
+h1{font-size:clamp(38px,7vw,68px);margin:0}
+h3{font-size:26px}
+p{margin:.6em 0 1.2em;max-width:65ch}
+a{color:var(--c-signal);text-underline-offset:4px}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:none}
+summary{cursor:pointer;color:var(--c-signal)}
+figure{margin:0}
+img,video,canvas{max-width:100%}
+pre{overflow:auto}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--c-signal);outline-offset:3px}

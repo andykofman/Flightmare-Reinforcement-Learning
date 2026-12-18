@@ -1,0 +1,19 @@
+---
+import Viewer from '../components/FlightReplay.astro';
+import '../style.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Flightmare RL</title>
+  </head>
+  <body>
+    <main>
+      <h1>Flightmare RL</h1>
+      <p>Replay five flights from the same policy. Each run starts in a different place and aims for the same point.</p>
+      <Viewer />
+    </main>
+  </body>
+</html>
