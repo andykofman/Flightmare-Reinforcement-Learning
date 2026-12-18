@@ -1,0 +1,232 @@
+---
+import { flights } from '@lib/replay';
+import FlightLab from './FlightLab.astro';
+const url = (path: string) => path;
+const base =
+  'https://github.com/andykofman/Flightmare-Reinforcement-Learning/blob/22fb5d16eec32b1816aa568c20643d91ca7c76f7/';
+const py = base + 'flightrl_v2/flightrl_v2/';
+const changes = [
+  [
+    '01',
+    'Environment',
+    'The simulator calculates the drone’s motion in C++. The original example controlled it from Python using an older library called Gym.',
+    'I changed how the drone resets between flights. I also wrote an interface for Gymnasium, a library that lets the training code interact with simulations. I could then train on several flights in parallel.',
+    base + 'flightlib/src/envs/quadrotor_env/quadrotor_env.cpp',
+    'C++ environment',
+    py + 'envs/gymnasium_wrapper.py',
+    'Gymnasium wrapper',
+  ],
+  [
+    '02',
+    'Training',
+    'Hovering and flying to a target need different kinds of practice. For one I want the drone to stay put. For the other I start it away from the target.',
+    'I split the tasks so I could change what earns a reward in each one. I trained the controller with Soft Actor-Critic (SAC), a reinforcement learning algorithm, using Stable-Baselines3 and PyTorch.',
+    py + 'tasks/target_reaching.py',
+    'Target task',
+    py + 'algorithms/train_sac.py',
+    'SAC trainer',
+  ],
+  [
+    '03',
+    'Evaluation',
+    'Two flights can finish equally close to the target even if one drone overshot it several times.',
+    'I saved the training settings and controller together and wrote a recorder that captures the drone’s position and orientation at each step. That’s what you’re replaying here.',
+    py + 'utils/log_manager.py',
+    'Run manager',
+    py + 'tools/rollout_recorder.py',
+    'Trajectory recorder',
+  ],
+];
+---
+
+<section id="replay">
+  <video controls playsinline preload="metadata" poster={url('/flightmare/poster.jpg')}
+    aria-label="3D replay of five simulated flights, showing elapsed time, distance and altitude"
+    src={url('/flightmare/recordings.mp4')}></video>
+  <div class="flights" role="group" aria-label="Play a flight">
+    <span>Flight</span>
+    {flights.map(({ name }, i) => <button aria-pressed={i===0?'true':'false'} aria-label={'Play flight '+name}>{name}</button>)}
+  </div>
+  <p class="muted">The orange cross marks a target five metres above the floor. The recordings start in midair, so I animated the first four seconds of each takeoff. The next six seconds follow the flight log.</p>
+  <details class="paths">
+    <summary>Compare the five paths from above</summary>
+    <svg viewBox="0 0 600 400" role="img" aria-label="Horizontal flight paths. The selected flight is orange.">
+      <rect width="600" height="400" fill="#1d2c2a"/>
+      {Array.from({length:12},(_,i)=><path d={'M'+(300+(i-5)*54.5)+' 0v400M0 '+(186+(i-4)*54.5)+'h600'} stroke="#9dc0b834"/>)}
+      {flights.map(({path,start,name},i)=><g data-active={i===0?'true':'false'}>
+        <polyline points={path} fill="none" stroke="currentColor" stroke-width="3"/>
+        <circle cx={300+start[0]*218} cy={186-start[1]*218} r="5" fill="currentColor"/>
+        <text x={300+start[0]*218+9} y={186-start[1]*218+5} fill="currentColor">{name}</text>
+      </g>)}
+      <circle cx="300" cy="186" r="10" stroke="#fff" fill="none"/>
+      <path d="M284 186h32M300 170v32M430 365h109" stroke="white" stroke-width="2"/>
+      <text x="457" y="351" fill="white">50 cm</text>
+    </svg>
+    <a class="more" href={url('/media/rollout.png')}>Original flight plot ↗</a>
+  </details>
+</section>
+<section class="migration">
+  <h2 id="distance-review">Did the drone stay close?</h2>
+  <p>Watch Flight 01. The drone gets within 1.40 cm of the target, then drifts a little. It’s hard to see that movement in the video, so I measured the distance at every step.</p>
+  <figure class="distances">
+    <figcaption>Distance from the target · Shorter is closer</figcaption>
+    <div class="switcher" role="group" aria-label="Compare distances">
+      <button aria-pressed="true">Closest point</button>
+      <button aria-pressed="false">End of flight</button>
+    </div>
+    {flights.map(({name,closest,end})=><div class="reading" data-closest={closest.toFixed(2)} data-end={end.toFixed(2)}>
+      <span>Flight {name}</span><div class="rail"><i style={'width:'+closest/3*100+'%'}></i></div>
+      <strong>{closest.toFixed(2)} cm</strong>
+    </div>)}
+    <p class="muted" aria-live="polite" id="finding">Flight 02 came closest at 1.31 cm. Select “End of flight” to see where the drone finished each time.</p>
+  </figure>
+  <details class="checks">
+    <summary>How I measured the distances</summary>
+    <p>I measured the straight-line distance from the drone’s center to the target 50 times a second. The chart excludes the animated takeoffs. The video shows 25 frames per second. The chart uses all 1,500 measurements.</p>
+    <p>These five recordings ended at the time limit. I also saw missed targets and crashes during development, so I wouldn’t use these examples to estimate a success rate.</p>
+    <div class="refs"><a class="more" href={url('/flightmare/recordings.mp4')} download>Download video · 50 s</a></div>
+  </details>
+  <details class="checks">
+    <summary>How to repeat the ten task tests</summary>
+    <p>The task ends when the drone stays within 50 cm of the target for a full second while moving slower than 50 cm per second.</p>
+    <p>The checks use synthetic observations to test reward and termination, including partial steps and invalid timing. Run from the repository root with uv. No simulator or trained policy is required.</p>
+    <pre>uv run --python 3.11 demo/public/flightmare/check_target.py</pre>
+    <div class="refs">
+      <a class="more" href={url('/flightmare/check_target.py')} download>Download the tests</a>
+      <a class="more" href={py+'tasks/target_reaching.py#L114-L137'}>Original task code ↗</a>
+    </div>
+  </details>
+  <h2 id="refactor">What I rebuilt in Flightmare</h2>
+  <p>I kept the University of Zurich team’s flight physics and Unity renderer. I rebuilt the tools around them so I could change the task, train a controller and replay the resulting flights.</p>
+  <div id="stack-map" data-version="mine">
+    <div class="switcher" role="group" aria-label="Compare the training tools">
+      <button data-version="original" aria-pressed="false">Original</button>
+      <button data-version="mine" aria-pressed="true">My changes</button>
+    </div>
+    <div class="foundation">Flight physics · C++ <span>+</span> Scene · Unity</div>
+    <div class="stages" role="group" aria-label="Inspect a stage">
+      {changes.map(([n,title],i)=><button data-stage={i} aria-pressed={i===0?'true':'false'} aria-controls={'stage-'+i}>
+        <span>{title}</span>
+        <b class="original">{['Gym','PPO2','Evaluation'][i]}</b>
+        <b class="rebuilt">{['Gymnasium','SAC','Flight recorder'][i]}</b>
+      </button>)}
+    </div>
+    <p class="muted">Select a stage to see how it works.</p>
+    <div aria-live="polite">
+      {changes.map(([,title,prior,mine,a,at,b,bt],i)=><div id={'stage-'+i} hidden={i!==0}>
+        <div class="original"><p>{[prior,'The original training example used PPO2, an algorithm that learns from new batches of simulated flights.','The original example could run a trained controller. I wanted to inspect each step of those flights afterwards.'][i]}</p></div>
+        <div class="rebuilt"><p>{mine}</p>
+        <details><summary>View {title.toLowerCase()} code</summary>
+          <div class="refs"><a class="more" href={a}>{at} ↗</a><a class="more" href={b}>{bt} ↗</a></div>
+        </details></div>
+      </div>)}
+    </div>
+  </div>
+  <h2 id="obstacle-avoidance">How close is the nearest obstacle?</h2>
+  <p>In a later local version I added ten distance readings from a simulated laser scanner called LiDAR. Each beam measures how far it travels before it hits something.</p>
+  <p class="muted">Illustration · Drag the orange obstacle or use the arrow keys. Try placing it between two beams.</p>
+  <FlightLab/>
+  <p>I built the sensor interface. The flights above tested target reaching without obstacle avoidance.</p>
+  <details class="checks">
+    <summary>Source code and migration notes</summary>
+    <div class="refs">
+      <a class="more" href="https://github.com/uzh-rpg/flightmare/tree/d4218aedac18cbe9364a0a0df10ab992c4b65e4f/flightrl">Original Flightmare RL ↗</a>
+      <a class="more" href={base+'flightrl_v2/CHANGELOG.md'}>My migration notes ↗</a>
+      <a class="more" href={py+'tasks/obstacle_avoidance.py'}>Public task outline ↗</a>
+    </div>
+  </details>
+  <div class="refs"><a class="btn primary" href="https://github.com/andykofman/Flightmare-Reinforcement-Learning">View on GitHub ↗</a></div>
+</section>
+<script>
+  const diagram=document.querySelector<HTMLElement>('#stack-map')!;
+  const versions=diagram.querySelectorAll<HTMLButtonElement>('button[data-version]');
+  const stages=diagram.querySelectorAll<HTMLButtonElement>('button[data-stage]');
+  for(const button of versions)button.onclick=()=>{
+    diagram.dataset.version=button.dataset.version!;
+    versions.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  };
+  for(const button of stages)button.onclick=()=>{
+    stages.forEach(b=>{
+      b.setAttribute('aria-pressed',String(b===button));
+      diagram.querySelector<HTMLElement>('#stage-'+b.dataset.stage)!.hidden=b!==button;
+    });
+  };
+  const video=document.querySelector<HTMLVideoElement>('#replay video')!;
+  const secondsPerFlight=4+6; // Illustrated takeoff followed by logged motion.
+  const buttons=document.querySelectorAll<HTMLButtonElement>('.flights button');
+  const paths=document.querySelectorAll('.paths g');
+  function highlight(n:number){
+    buttons.forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(n===i));
+      paths[i].setAttribute('data-active',String(n===i));
+    });
+  }
+  buttons.forEach((button,i)=>button.onclick=()=>{
+    highlight(i);
+    video.currentTime=i*secondsPerFlight;
+    video.play().catch(()=>{ /* Native controls remain available. */ });
+  });
+  video.ontimeupdate=()=>highlight(Math.min(buttons.length-1,Math.floor(video.currentTime/secondsPerFlight)));
+  const views=document.querySelectorAll<HTMLButtonElement>('.distances button');
+  const rows=document.querySelectorAll<HTMLElement>('.reading');
+  views.forEach((btn,i)=>btn.onclick=()=>{
+    views.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    for(const row of rows){
+      const cm=(i?row.dataset.end:row.dataset.closest)!;
+      row.querySelector('strong')!.textContent=cm+' cm';
+      row.querySelector('i')!.style.width=Number(cm)/3*100+'%';
+    }
+    document.querySelector('#finding')!.textContent=i
+      ? 'All five flights finished within 3 cm of the target. Flight 01 ended 1.18 cm farther away than at its closest point.'
+      : 'Flight 02 came closest at 1.31 cm. Select “End of flight” to see where the drone finished each time.';
+  });
+</script>
+<style>
+  #replay{margin:26px 0 48px}
+  .flights{display:flex;align-items:center;gap:clamp(3px,1.5vw,12px);margin-top:14px}
+  button{font:inherit;background:transparent;color:var(--c-ink);border:1px solid var(--c-line);padding:8px 12px;cursor:pointer;min-height:44px}
+  button:hover{border-color:var(--c-signal)}
+  .flights button{min-width:0;flex:1;max-width:68px;padding:6px 0;border-radius:4px}
+  .flights button[aria-pressed=true]{color:var(--c-bg);background:var(--c-ink)}
+  .paths svg{display:block;width:100%;margin:16px 0;font:21px var(--f-body)}
+  .paths g{color:#a6bbb7}
+  .paths g[data-active=true]{color:#ffa372}
+  .paths summary{cursor:pointer;color:var(--c-signal)}
+  .distances{margin:28px 0;padding:24px 0 12px;border-top:1px solid var(--c-line)}
+  .distances figcaption{font-size:16px;color:var(--c-ink-dim);margin-bottom:14px}
+  .reading{display:grid;grid-template-columns:auto 1fr 76px;align-items:center;gap:14px;margin:16px 0;font-variant-numeric:tabular-nums;font-size:16px}
+  .reading strong{text-align:right;font-weight:500}
+  .rail{height:9px;background:var(--c-line);border-radius:3px}
+  .rail i{height:100%;display:block;background:var(--c-signal);border-radius:3px}
+  @media(prefers-reduced-motion:no-preference){.rail i{transition:width .32s ease}}
+  @media(max-width:465px){.distances button{font-size:14px;padding-inline:9px}.flights{font-size:14px}}
+  .migration h2{margin:50px 0 16px}
+  .migration > p{font-size:clamp(17px,2vw,19px)}
+  .refs{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-top:20px;font-size:15px}
+  .checks+.checks{border-top:0;margin-top:0}
+  .migration .muted,.muted{color:var(--c-ink-dim);font-size:16px;margin:14px 0 20px}
+  .migration p{line-height:1.6}
+  video{width:100%;display:block;background:#081929;aspect-ratio:8/5}
+  .checks{margin-top:18px}
+  #stack-map{margin:24px 0 0}
+  #stack-map [hidden],#stack-map[data-version=mine] .original,#stack-map[data-version=original] .rebuilt{display:none}
+  .switcher{display:flex;gap:8px;margin-bottom:20px}
+  .switcher button{border-radius:4px;min-height:44px}
+  .switcher button[aria-pressed=true]{background:var(--c-ink);color:var(--c-bg)}
+  .foundation{background:#20312f;color:#f2eee2;text-align:center;padding:16px 6px;border-radius:5px;font-size:16px}
+  .foundation span{margin:0 8px;color:#ffa27b}
+  .stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+  .stages button{position:relative;border-radius:4px;min-width:0;padding:12px 2px;line-height:1.3}
+  .stages button::before{content:"";position:absolute;top:-23px;left:50%;height:22px;border-left:1px solid var(--c-ink-faint)}
+  .stages span{display:block;font-size:14px;color:var(--c-ink-dim);margin-bottom:8px}
+  .stages b{font-weight:550}
+  .stages [aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
+  .stages .rebuilt, #stack-map[data-version=mine] .stages [aria-pressed=true]{color:var(--c-signal)}
+  #stack-map summary{color:var(--c-signal);cursor:pointer;margin-top:10px}
+  @media(max-width:500px){.stages{gap:5px}.stages span{font-size:11px}.stages b{font-size:clamp(12px,3.5vw,15px)}.foundation{font-size:14px}}
+  .checks {padding:16px 0;border-block:1px solid var(--c-line)}
+  .checks summary {cursor:pointer;color:var(--c-signal)}
+  .checks p {margin:14px 0;color:var(--c-ink-dim)}
+  .checks pre {white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+
+</style>

@@ -1,0 +1,78 @@
+---
+const url = (path: string) => path;
+const ticks=Array.from({length:10},(_,i)=>i);
+---
+<div class="lab" data-lab="scan">
+  <svg tabindex="0" viewBox="0 0 600 320" role="img" aria-label="Ten simulated laser beams. Move the obstacle with the arrow keys or drag it.">
+    <defs><pattern id="scangrid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1.15" fill="#95b4a9" opacity=".32"/></pattern></defs>
+    <rect width="600" height="320" fill="#1d2c2a"/>
+    <rect width="600" height="320" fill="url(#scangrid)"/>
+    <g stroke="#95b4a9" opacity=".45" stroke-dasharray="5 5"><path d="M300 15V305M25 160H575"/></g>
+
+      {[1,2,3].map(n=><circle cx="300" cy="160" r={n*46} fill="none" stroke="#9dc0b8" opacity=".35"/>)}
+      {ticks.slice(0,10).map(()=> <line x1="300" y1="160" stroke-width="2.2" />)}
+      <image href={url('/flightmare/drone.png')} width="110" height="92" x="245" y="114"/>
+      <g id="barrier" style="cursor:grab">
+        <circle r="38" fill="#db6935" stroke="#ffbd89" stroke-width="2"/>
+        <path d="M-19 0H19M0 -19V19M-19 0l6 6m-6 -6l6 -6M19 0l-6 6m6 -6l-6 -6M0 -19l6 6m-6 -6l-6 6M0 19l6 -6m-6 6l-6 -6" stroke="#ffefd9" stroke-width="2"/>
+      </g>
+    </svg>
+    <div class="scanread"><span>Closest obstacle detected</span><output id="nearest" aria-live="polite"></output></div>
+    <div class="beams" aria-hidden="true">{ticks.slice(0,10).map((i)=><span><i></i>{i+1}</span>)}</div>
+    <button id="scanreset">Reset obstacle</button>
+</div>
+<script>
+  const el=(id:string)=>document.getElementById(id)!;
+  const panel=document.querySelector<SVGSVGElement>('[data-lab="scan"] svg')!;
+  const obstacle=el('barrier');
+  const lines=panel.querySelectorAll('line');
+  const bars=document.querySelectorAll<HTMLElement>('.beams i');
+  let x=412,y=120;
+  function scan(nx:number,ny:number){
+    x=Math.min(555,Math.max(45,nx));y=Math.min(275,Math.max(45,ny));
+    const dx=x-300,dy=y-160;
+    if(Math.hypot(dx,dy)<78){
+      const angle=Math.atan2(dy,dx);
+      x=300+78*Math.cos(angle);y=160+78*Math.sin(angle);
+    }
+    obstacle.setAttribute('transform','translate('+x+' '+y+')');
+    let nearest=160;
+    lines.forEach((line,i)=>{
+      const angle=(i-2.5)*Math.PI/5,ux=Math.cos(angle),uy=Math.sin(angle);
+      const dot=(x-300)*ux+(y-160)*uy;
+      const disc=38**2-((x-300)*uy-(y-160)*ux)**2;
+      const r=dot>0 && disc>=0 ? Math.min(138,dot-Math.sqrt(disc)) : 138;
+      nearest=Math.min(r,nearest);
+      const color=r<138?'#ffac72':'#a1cdc0';
+      line.setAttribute('x2',String(300+r*ux));line.setAttribute('y2',String(160+r*uy));
+      line.setAttribute('stroke',color);
+      bars[i].style.height=(r/138*71)+'%';
+      bars[i].style.background=r<138?'var(--c-signal)':'var(--c-line)';
+    });
+    el('nearest').textContent=nearest===138?'No hit within 10 m':(nearest/13.8).toFixed(2)+' m';
+  }
+  const move=(e:PointerEvent)=>{
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(panel.getScreenCTM()!.inverse());
+    scan(p.x,p.y);
+  };
+  panel.onpointerdown=e=>{panel.setPointerCapture(e.pointerId);move(e)};
+  panel.onpointermove=e=>{if(panel.hasPointerCapture(e.pointerId))move(e)};
+  panel.onkeydown=e=>{
+    const d:Record<string,number[]>={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]};
+    if(d[e.key]){e.preventDefault();scan(x+d[e.key][0],y+d[e.key][1])}
+  };
+  el('scanreset').onclick=()=>scan(412,120);
+  scan(x,y);
+</script>
+<style>
+.lab{margin:22px 0;font-size:16px}
+svg{width:100%;display:block;border-radius:5px}
+[data-lab=scan] svg{touch-action:none;cursor:crosshair}
+.scanread{display:flex;align-items:center;gap:14px;margin:16px 0}
+button{background:var(--c-ink);color:var(--c-bg);font:inherit;border:0;min-height:44px;padding:8px 16px;border-radius:4px;cursor:pointer;white-space:nowrap}
+output{font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}
+.beams{display:flex;gap:2%;align-items:end;height:86px;margin-bottom:18px}
+.beams span{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;text-align:center;color:var(--c-ink-dim);font-size:14px}
+.beams i{display:block;max-height:62px;flex-shrink:0}
+@media(max-width:500px){text{font-size:28px}.timeline{gap:9px}.lab{font-size:15px}}
+</style>

@@ -1,18 +1,12 @@
-# Flightmare - Modern Reinforcement Learning Edition
+# Flightmare RL
 
-![License](https://img.shields.io/badge/License-MIT-blue.svg)
-![Python](https://img.shields.io/badge/python-3.8+-blue.svg)
-![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-orange.svg)
-![Maintained](https://img.shields.io/badge/Maintained-yes-green.svg)
+I rebuilt the reinforcement learning stack around Flightmare’s C++ simulator. The Python side separates the task, the Gymnasium environment and the training loop. These five flights show one trained controller approaching the same target from different starting points.
 
-**Flightmare** is a flexible modular quadrotor simulator. Flightmare is composed of two main components: a configurable rendering engine built on Unity and a flexible physics engine for dynamics simulation. Those two components are totally decoupled and can run independently from each other. Flightmare comes with several desirable features: (i) a large multi-modal sensor suite, including an interface to extract the 3D point-cloud of the scene; (ii) an API for reinforcement learning which can simulate hundreds of quadrotors in parallel; and (iii) an integration with a virtual-reality headset for interaction with the simulated environment. Flightmare can be used for various applications, including path-planning, reinforcement learning, visual-inertial odometry, deep learning, human-robot interaction, etc.
+[![Quadcopter approaching the target in a reconstructed hangar](demo/preview.jpg)](demo/public/flightmare/recordings.mp4)
 
-> **Note**: This is a maintained fork of the original Flightmare project (which is no longer actively maintained). This version includes significant improvements to the reinforcement learning stack and build system.
+**[Watch the five simulated flights](demo/public/flightmare/recordings.mp4) · [Run the replay and compare paths](demo/README.md)**
 
-**[Original Website](https://uzh-rpg.github.io/flightmare/)** | 
-**[Original Documentation](https://flightmare.readthedocs.io/)**
-
-[![IMAGE ALT TEXT HERE](./docs/flightmare_main.png)](https://youtu.be/m9Mx1BCNGFU)
+Based on [Flightmare](https://github.com/uzh-rpg/flightmare) from the University of Zurich. The takeoffs are animated. The replay uses logged simulation positions after takeoff. All five runs reached the time limit.
 
 ## What's New in This Edition
 
@@ -20,15 +14,15 @@ This maintained edition includes significant updates and improvements to the ori
 
 ### Modern Reinforcement Learning Stack (flightrl_v2)
 
-The legacy reinforcement learning implementation has been completely rewritten as **`flightrl_v2`** - a production-ready, modular framework:
+The legacy reinforcement learning implementation has been completely rewritten as **`flightrl_v2`** - a modular framework:
 
 - **Modern Python stack**: PyTorch 2.0+, Stable-Baselines3 2.0+, Gymnasium 0.28+
 - **Clean architecture**: Modular design with clear separation of concerns (core, envs, tasks, algorithms)
 - **Type-safe**: Comprehensive type hints throughout the codebase
 - **Well-tested**: Unit and integration tests with pytest
 - **Fully documented**: Complete API documentation and usage examples
-- **SAC algorithm**: Production-ready Soft Actor-Critic implementation for continuous control
-- **Multiple tasks**: Hover, target reaching, and obstacle avoidance (Phase 1+)
+- **SAC algorithm**: Soft Actor-Critic implementation for continuous control
+- **Multiple tasks**: Hover and target reaching, with an obstacle avoidance outline
 - **Vectorized environments**: Fast parallel training with multiple environments
 
 ### Build System Improvements
@@ -45,7 +39,6 @@ See the [Docker Documentation](./docker/README.md) for detailed build instructio
 
 ### Key Features
 
-- **Production-ready RL stack**: Fully tested and verified implementation
 - **Gymnasium-compatible interface**: Works seamlessly with modern RL libraries
 - **GPU/CPU support**: CUDA acceleration for faster training
 - **Vectorized environments**: Multi-environment support for parallel training
@@ -71,7 +64,7 @@ See the [Docker Documentation](./docker/README.md) for detailed instructions, bu
 
 ### Manual Installation
 
-For manual installation, refer to the original [Flightmare Wiki](https://github.com/uzh-rpg/flightmare/wiki) and the [flightrl_modern README](./flightrl_modern/README.md).
+For manual installation, refer to the original [Flightmare Wiki](https://github.com/uzh-rpg/flightmare/wiki) and the [flightrl_v2 README](./flightrl_v2/README.md).
 
 ## Quick Start with flightrl_v2
 
@@ -179,7 +172,7 @@ python 01_basic_training.py --timesteps 10000  # Quick test
 ### Package Features
 
 - **Clean API**: Simple, intuitive interfaces for environment creation and training
-- **Multiple tasks**: Hover stabilization, target reaching, obstacle avoidance
+- **Multiple tasks**: Hover stabilization and target reaching
 - **Flexible configuration**: YAML-based configuration system
 - **Comprehensive examples**: Step-by-step tutorials in `examples/` directory
 - **Full documentation**: See [flightrl_v2/README.md](./flightrl_v2/README.md)
@@ -231,7 +224,7 @@ If you use this code in a publication, please cite the following paper **[PDF](h
 
 - **Ahmed Ali** - flightrl_v2 framework, modern RL stack, and Docker build system
   - Email: ali.a@aucegypt.edu
-  - GitHub: [Neurobotix](https://github.com/Neurobotix/Flightmare-Reinforcement-Learning)
+  - GitHub: [andykofman](https://github.com/andykofman)
 
 ### Original Flightmare
 
@@ -244,17 +237,6 @@ If you use this code in a publication, please cite the following paper **[PDF](h
 ## License
 
 This project is released under the MIT License. Please review the [License file](LICENSE) for more details.
-
-## Project Status
-
-This is a **maintained fork** of the original Flightmare project. The original repository at [uzh-rpg/flightmare](https://github.com/uzh-rpg/flightmare) is no longer actively maintained. This edition continues development with:
-
-- **v2.0.0 Release**: Production-ready flightrl_v2 framework
-- **Active maintenance**: Bug fixes and regular updates
-- **Modern architecture**: Clean, modular, type-safe Python codebase
-- **Comprehensive testing**: Unit and integration test suite
-- **Full documentation**: Complete guides, examples, and API reference
-- **Docker support**: Easy deployment and development environment
 
 ## Acknowledgments
 
