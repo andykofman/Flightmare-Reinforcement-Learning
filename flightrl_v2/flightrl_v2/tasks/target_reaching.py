@@ -4,6 +4,7 @@ Target reaching task definition.
 The target reaching task requires the quadrotor to navigate to a specified
 target position from a random starting point.
 """
+import math
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Tuple
 
@@ -128,13 +129,20 @@ class TargetReachingTask(BaseTask):
             velocity_mag < self.config.velocity_threshold
         )
 
+        dt = self.config.dt
+        hold = self.config.success_hold_time
+        if not math.isfinite(dt) or dt <= 0 or not math.isfinite(hold) or hold < 0:
+            raise ValueError("Expected a positive finite dt and a nonnegative finite hold time")
+
         if at_target:
             self._success_steps += 1
         else:
             self._success_steps = 0
 
-        required_steps = int(self.config.success_hold_time / self.config.dt)
-        return self._success_steps >= required_steps
+        # A partial interval requires another sample. Allow only roundoff
+        # at an exact step boundary (e.g. three steps of 0.3 s).
+        elapsed = self._success_steps * dt
+        return bool(at_target and (elapsed >= hold or math.isclose(elapsed, hold, rel_tol=1e-14)))
 
     def reset(self) -> None:
         """Reset task state for new episode."""
